@@ -1,0 +1,36 @@
+services:
+
+  topic-init-lab4:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: topic-init-lab4
+    networks:
+      - kafka-net
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        echo 'Creating result topics...'
+        kafka-topics --create --if-not-exists --bootstrap-server broker1:29092 --topic result-avg-duration  --partitions 3 --replication-factor 2
+        kafka-topics --create --if-not-exists --bootstrap-server broker1:29092 --topic result-trip-count    --partitions 3 --replication-factor 2
+        kafka-topics --create --if-not-exists --bootstrap-server broker1:29092 --topic result-top-station   --partitions 3 --replication-factor 2
+        kafka-topics --create --if-not-exists --bootstrap-server broker1:29092 --topic result-top3-stations --partitions 3 --replication-factor 2
+        echo 'Result topics created:'
+        kafka-topics --list --bootstrap-server broker1:29092
+
+  streams-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: streams-app
+    depends_on:
+      topic-init-lab4:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: broker1:29092,broker2:29093
+      INPUT_TOPIC: Topic1
+    networks:
+      - kafka-net
+
+networks:
+  kafka-net:
+    external: true
+    name: lab3_kafka-net
